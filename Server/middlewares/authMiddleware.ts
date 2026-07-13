@@ -1,0 +1,36 @@
+import { NextFunction, Request, Response } from "express"
+import  Jwt  from "jsonwebtoken";
+import { User } from "../models/user.js";
+export interface AuthRequest extends Request{
+    user?:any;
+
+}
+
+
+export const protect=async (req:AuthRequest
+    ,res:Response , next:NextFunction
+)=>{
+
+
+ let token;
+ if(req.headers.authorization&& req.headers.authorization.startsWith("Bearer")){
+
+    try{
+        token= req.headers.authorization.split(" ")
+        const decoded:any=Jwt.verify(token, process.env.JWT_SECRET!)
+        req.user=await User.findById(decoded.id).select("-password")
+        next()
+    }
+    catch(error:any){
+       res.status(401).json({
+        message:error?.message || "Not authorized token failed"
+       })
+
+    }
+   
+ }
+ else{
+     res.status(401).json({message:"Not Authorized ,token failed"})
+ }
+
+}

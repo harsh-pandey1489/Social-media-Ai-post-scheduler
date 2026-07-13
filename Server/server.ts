@@ -4,6 +4,7 @@ import cors from "cors";
 
     import connectDb from "./config/db.js";
 import authRouter from "./routes/authRoutes.js";
+import socialAuthRouter from "./routes/socialAuthRoutes.js";
 const app = express();
 //databaseconnection
 
@@ -19,7 +20,7 @@ app.get('/', (req: Request, res: Response) => {
 });
 
 app.use("/api/auth",authRouter)
-
+app.use("/api/oauth",socialAuthRouter)
 //global error handler
 app.use((err:any,req:Request, res:Response, next:NextFunction)=>{
   console.error(err);
