@@ -4,7 +4,7 @@
 import { Response, Request } from "express"
 import { User } from "../models/user.js";
 import bcrypt from 'bcrypt'
-import { Jwt } from "jsonwebtoken";
+import Jwt  from "jsonwebtoken";
 const generateToken=(id:string)=>{
   return Jwt.sign({id},process.env.JWT_SECRET||"fallback_secret",{expiresIn:'30d'})
 }
