@@ -40,7 +40,7 @@ const AccountList = ({ accounts, onDisconnect }: AccountListProps) => {
             {accounts.map((account, index) => {
                 const meta = PLATFORMS.find((p) => p.id === account.platform);
 
-                if (!meta) return null;
+                if (!meta) return null;1a
 
                 return (
                     <div

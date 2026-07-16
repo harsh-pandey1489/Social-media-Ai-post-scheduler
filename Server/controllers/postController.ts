@@ -3,6 +3,9 @@
 import { Response } from "express";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
 import { GoogleGenAI } from "@google/genai";
+import cloudinary from "../config/cloudinary.js";
+import { generation } from "../models/Generation.js";
+import { Post } from "../models/Post.js";
 
 //genrate post
 //post /api/post/genrate
@@ -27,7 +30,7 @@ export const generatePost = async (
     }
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.1-flash-lite",
       contents: `
 You are a professional social media content creator.
 
@@ -62,14 +65,34 @@ Return ONLY valid JSON in this format:
       data = JSON.parse(match[0]);
     }
 
+    const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
+      data.imagePrompt
+    )}`;
+
+    const uploadResult = await cloudinary.uploader.upload(imageUrl, {
+      folder: "social-scheduler",
+    });
+
+    const newGeneration = await generation.create({
+      user: req.user?._id,
+      prompt,
+      content: data.content,
+      tone,
+      mediaUrl: uploadResult.secure_url,
+      mediaType: "image",
+    });
     res.status(200).json({
       success: true,
       data: {
         content: data.content,
         hashtags: data.hashtags,
         imagePrompt: data.imagePrompt,
+        imageUrl,
       },
     });
+
+
+
   } catch (error: any) {
     console.log(error);
 
@@ -83,8 +106,14 @@ Return ONLY valid JSON in this format:
 
 //get genrations
 // get/api/posts/generations
-export const getGenerations=async(req:AuthRequest,res:Response):Promise<void>=>{
-
+export const getGenerations = async (req: AuthRequest, res: Response): Promise<void> => {
+  try{
+    const genrations=await generation.find({user:req.user._id}).sort({createdAt:-1})
+    res.json(genrations)
+  }
+  catch(error:any){
+   res.status(500).json({message:error?.message||"server error"})
+  }
 }
 
 
@@ -92,13 +121,61 @@ export const getGenerations=async(req:AuthRequest,res:Response):Promise<void>=>{
 //get post
 // post/api/posts/
 
-export const getPosts= async(req:AuthRequest, res:Response):Promise<void>=>{
-
+export const getPosts = async (req: AuthRequest, res: Response): Promise<void> => {
+  try{
+    const posts=await Post.find({user:req.user._id});
+    res.json(posts)
+  }
+  catch(error:any){
+res.status(500).json({message:error?.message||"Server error"})
+  }
 }
 
 
 //schedule post 
 //post /api/posts
-export const schedulePost= async(req:AuthRequest, res:Response):Promise<void>=>{
+export const schedulePost = async (req: AuthRequest, res: Response): Promise<void> => {
+ try{
+  const {content,platforms,scheduleFor,status}=req.body
+  let parsedPlatforms=platforms
+  if(typeof platforms==="string"){
+    try{
+      parsedPlatforms=JSON.parse(platforms)
+    }catch(e){
+      parsedPlatforms=platforms.split(",")
+    }
+  }
 
+  let mediaUrl:string | undefined=req.body.mediaUrl
+  let mediaType:"image"|"video"|undefined=req.body.mediaType;
+  if(req.file){
+    const result=await new Promise<any>((resolve,reject)=>{
+      const stream=cloudinary.uploader.upload_stream({resource_type:"auto",
+        folder:"social-scheduler"},(error,result)=>{
+   if(error) reject(error);
+   else resolve(reject)
+        }
+      )
+
+      stream.end(req.file!.buffer)
+    })
+    mediaUrl=result.secure_url;
+    mediaType=result.resource_type==="video"?"video":"image"
+  }
+
+  const post=await Post.create({
+    user:req.user._id,
+    content,
+    platforms:parsedPlatforms,
+    mediaType,
+    mediaUrl,
+    scheduleFor,
+    status
+  })
+
+  res.status(202).json(post)
+
+ }catch(error:any){
+  res.status(500).json({message:error?.message||"Server error"})
+ }
 }
