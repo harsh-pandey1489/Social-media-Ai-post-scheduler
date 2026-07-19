@@ -8,6 +8,7 @@ import socialAuthRouter from "./routes/socialAuthRoutes.js";
 import accountRouter from "./routes/accountRoutes.js";
 import Postrouter from "./routes/postRoutes.js";
 import activityRouter from "./routes/activityRoutes.js";
+import { initScheduler } from "./services/schedulerService.js";
 const app = express();
 //databaseconnection
 
@@ -27,11 +28,17 @@ app.use("/api/oauth",socialAuthRouter)
 app.use("/api/accounts",accountRouter)
 app.use("/api/posts", Postrouter);
 app.use("/api/activity",activityRouter)
+
+
+//initialize scheduler
+initScheduler()
 //global error handler
 app.use((err:any,req:Request, res:Response, next:NextFunction)=>{
   console.error(err);
   res.status(500).send(err?.response?.data?.message|| err?.message)
 })
+
+
 
 app.listen(port, () => {
     console.log(`Server is running at http://localhost:${port}`);
