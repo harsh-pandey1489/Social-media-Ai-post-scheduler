@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { dummyGenerationData, PLATFORMS } from '../assets/assets'
 import { Loader2Icon, ArrowRightIcon, HistoryIcon, Wand2Icon, ClockIcon, CalendarIcon, XIcon, TimerIcon } from 'lucide-react'
+import api from '../api/axios'
+import toast from 'react-hot-toast'
 
 const AiComposer = () => {
   const [prompt, setPrompt] = useState("")
@@ -17,7 +19,13 @@ const AiComposer = () => {
   const [scheduling, setScheduling] = useState(false)
 
   const fetchGenerations = async () => {
-    setGenerations(dummyGenerationData)
+    try {
+      const { data } = await api.get("api/posts/generations")
+      setGenerations(data)
+
+    } catch (error) {
+
+    }
   }
 
   useEffect(() => {
@@ -25,22 +33,82 @@ const AiComposer = () => {
   }, [])
 
   const handleGenerate = async () => {
+    if (!prompt) {
+      toast.error("Please enter a prompt")
+      return
+    }
     setLoading(true)
-    setTimeout(() => {
+    try {
+      const res = await api.post("/api/posts/generate", {
+  prompt,
+  tone: Tone,
+  generateImage: generatedImage,
+});
+
+const generated = {
+    _id: Date.now().toString(),
+  ...res.data.data,
+  prompt,
+  tone: Tone,
+  createdAt: new Date().toISOString(),
+  mediaUrl: res.data.data.imageUrl,
+};
+
+setGenerations((prev) => [generated, ...prev]);
+setactiveScheduler(generated);
+
+toast.success("Content generated!");
+    }
+    catch (error: any) {
+      toast.error(error?.response?.data?.message || error?.message)
+
+    }
+    finally {
       setLoading(false)
-      //  setGeneratedImage(dummyGenerationData[0])
-    }, 2000)
+    }
   }
 
   const tones = ["Professional", "Casual", "Funny", "Enthusiastic", "Sarcastic", "Witty", "Inspirational", "Empathetic"]
 
-const handleSchedule = async () => {
-  setScheduling(true);
+  const handleSchedule = async () => {
+    if (!activeScheduler) return;
+    if (SelectedPlatForm.length === 0) {
+      toast.error("select at least one platform")
+      return;
+    }
+    if (!scheduleDate || !scheduleTime) {
+      toast.error("Select date and time")
+      return;
+    }
 
-  setTimeout(() => {
-    setScheduling(false);
-  }, 2000);
-};
+    const scheduledFor = new Date(`${scheduleDate}T${scheduleTime}`).toISOString()
+    setScheduling(true);
+
+    try {
+      await api.post("/api/posts", {
+        content: activeScheduler.content,
+        mediaUrl: activeScheduler.mediaUrl,
+        mediaType: activeScheduler.mediaType,
+        platforms: SelectedPlatForm,
+        scheduledFor,
+        status: "schedule",
+      },);
+
+      toast.success("Ai Post scheduled!");
+      setactiveScheduler(null)
+      setSelectedPlatForm([]);
+      setScheduleDate("")
+      setScheduleTime("")
+
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message || error.message
+      );
+    } finally {
+      setScheduling(false)
+
+    }
+  };
 
   return (
     <div className="max-w-4xl mx-auto space-y-12 pb-20 animate-in fade-in duration-700">
@@ -66,7 +134,7 @@ const handleSchedule = async () => {
           <div className="absolute bottom-4 right-2.5 flex items-center gap-3 text-sm">
 
             <button
-              onClick={() => setGeneratedImage(!generatedImage)}
+              onClick={() => setGeneratedImage(generatedImage)}
               className="flex items-center gap-3 bg-red-50 py-2 px-3 rounded-lg"
             >
               <span>AI Image</span>
@@ -164,10 +232,10 @@ const handleSchedule = async () => {
                       {gen.content}
                     </p>
 
-                    {gen.mediaUrl && (
+                    {gen.imageUrl&& (
                       <div className="rounded-xl overflow-hidden border border-slate-50 bg-slate-50">
                         <img
-                          src={gen.mediaUrl}
+                          src={gen.imageUrl}
                           alt="Gen"
                           className="w-full aspect-video object-cover opacity-90 group-hover:opacity-100 transition-opacity"
                         />
@@ -197,125 +265,124 @@ const handleSchedule = async () => {
         )}
 
 
-{/* Scheduler Modal */}
-{activeScheduler && (
-  <div className="fixed inset-0 min-h-screen z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-in fade-in duration-300">
-    <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]">
+        {/* Scheduler Modal */}
+        {activeScheduler && (
+          <div className="fixed inset-0 min-h-screen z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-in fade-in duration-300">
+            <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]">
 
-      <div className="flex items-center justify-between px-8 py-4 border-b border-slate-100 bg-slate-50/30">
-        <h3 className="text-slate-900">Schedule Generation</h3>
+              <div className="flex items-center justify-between px-8 py-4 border-b border-slate-100 bg-slate-50/30">
+                <h3 className="text-slate-900">Schedule Generation</h3>
 
-        <button
-          onClick={() => setactiveScheduler(null)}
-          className="p-2 rounded-full hover:bg-slate-100 text-slate-400 transition-colors"
-        >
-          <XIcon className="size-5" />
-        </button>
-      </div>
+                <button
+                  onClick={() => setactiveScheduler(null)}
+                  className="p-2 rounded-full hover:bg-slate-100 text-slate-400 transition-colors"
+                >
+                  <XIcon className="size-5" />
+                </button>
+              </div>
 
-      <div className="flex-1 overflow-y-auto p-8 space-y-4">
+              <div className="flex-1 overflow-y-auto p-8 space-y-4">
 
-        <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100 space-y-4">
-          <p className="text-slate-800 text-sm leading-relaxed whitespace-pre-wrap">
-            {activeScheduler.prompt}
-          </p>
-        </div>
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100 space-y-4">
+                  <p className="text-slate-800 text-sm leading-relaxed whitespace-pre-wrap">
+                    {activeScheduler.prompt}
+                  </p>
+                </div>
 
-        <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100 space-y-4">
-          <p className="text-slate-800 text-sm leading-relaxed whitespace-pre-wrap">
-            {activeScheduler.content}
-          </p>
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100 space-y-4">
+                  <p className="text-slate-800 text-sm leading-relaxed whitespace-pre-wrap">
+                    {activeScheduler.content}
+                  </p>
 
-          {activeScheduler.mediaUrl && (
-            <img
-              src={activeScheduler.mediaUrl}
-              alt="preview"
-              className="w-full aspect-video object-cover rounded-xl border border-slate-200 shadow-sm"
-            />
-          )}
-        </div>
+                  {activeScheduler.imageUrl && (
+                    <img
+                      src={activeScheduler.imageUrl}
+                      alt="preview"
+                      className="w-full aspect-video object-cover rounded-xl border border-slate-200 shadow-sm"
+                    />
+                  )}
+                </div>
 
-      </div>
+              </div>
 
-      <div className="p-8 bg-slate-50/50 border-t border-slate-50 space-y-8">
+              <div className="p-8 bg-slate-50/50 border-t border-slate-50 space-y-8">
 
-        {/* Options */}
-        <div className="space-y-6">
+                {/* Options */}
+                <div className="space-y-6">
 
-          <div>
-            <label className="block text-xs text-slate-600 uppercase tracking-widest mb-4">
-              Select Channels
-            </label>
+                  <div>
+                    <label className="block text-xs text-slate-600 uppercase tracking-widest mb-4">
+                      Select Channels
+                    </label>
 
-            <div className="flex flex-wrap gap-2">
-              {PLATFORMS.map((p) => {
-                const active = SelectedPlatForm.includes(p.id);
+                    <div className="flex flex-wrap gap-2">
+                      {PLATFORMS.map((p) => {
+                        const active = SelectedPlatForm.includes(p.id);
 
-                return (
-                  <button
-                    key={p.id}
-                    onClick={() =>
-                      setSelectedPlatForm((prev) =>
-                        prev.includes(p.id)
-                          ? prev.filter((x) => x !== p.id)
-                          : [...prev, p.id]
-                      )
-                    }
-                    className={`p-2.5 rounded-md border text-xs transition ${
-                      active
-                        ? "bg-red-500 border-red-500 text-white"
-                        : "bg-white border-slate-200 text-slate-400 hover:border-slate-300"
-                    }`}
-                  >
-                    <p.icon className="size-4.5" />
-                  </button>
-                );
-              })}
+                        return (
+                          <button
+                            key={p.id}
+                            onClick={() =>
+                              setSelectedPlatForm((prev) =>
+                                prev.includes(p.id)
+                                  ? prev.filter((x) => x !== p.id)
+                                  : [...prev, p.id]
+                              )
+                            }
+                            className={`p-2.5 rounded-md border text-xs transition ${active
+                                ? "bg-red-500 border-red-500 text-white"
+                                : "bg-white border-slate-200 text-slate-400 hover:border-slate-300"
+                              }`}
+                          >
+                            <p.icon className="size-4.5" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                    <div className="relative">
+                      <CalendarIcon className="size-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+
+                      <input
+                        type="date"
+                        className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-md text-slate-900 text-sm focus:outline-none transition-all"
+                        value={scheduleDate}
+                        onChange={(e) => setScheduleDate(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="relative">
+                      <ClockIcon className="size-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+
+                      <input
+                        type="time"
+                        className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-md text-slate-900 text-sm focus:outline-none transition-all"
+                        value={scheduleTime}
+                        onChange={(e) => setScheduleTime(e.target.value)}
+                      />
+                    </div>
+
+                  </div>
+
+                </div>
+                <button
+                  onClick={handleSchedule}
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-md bg-slate-200 text-slate-700 hover:bg-red-500 hover:text-white transition"
+                >
+                  {scheduling ? (
+                    <Loader2Icon className="size-4 animate-spin" />
+                  ) : (
+                    <TimerIcon className="size-4" />
+                  )}
+                  Schedule Post
+                </button>
+              </div>
             </div>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-            <div className="relative">
-              <CalendarIcon className="size-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-
-              <input
-                type="date"
-                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-md text-slate-900 text-sm focus:outline-none transition-all"
-                value={scheduleDate}
-                onChange={(e) => setScheduleDate(e.target.value)}
-              />
-            </div>
-
-            <div className="relative">
-              <ClockIcon className="size-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-
-              <input
-                type="time"
-                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-md text-slate-900 text-sm focus:outline-none transition-all"
-                value={scheduleTime}
-                onChange={(e) => setScheduleTime(e.target.value)}
-              />
-            </div>
-
-          </div>
-
-        </div>
-        <button
-  onClick={handleSchedule}
-  className="w-full flex items-center justify-center gap-2 py-3 rounded-md bg-slate-200 text-slate-700 hover:bg-red-500 hover:text-white transition"
->
-  {scheduling ? (
-    <Loader2Icon className="size-4 animate-spin" />
-  ) : (
-    <TimerIcon className="size-4" />
-  )}
-  Schedule Post
-</button>
-      </div>
-    </div>
-  </div>
-)}
+        )}
       </div>
     </div>
   )

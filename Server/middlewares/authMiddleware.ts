@@ -16,7 +16,7 @@ export const protect=async (req:AuthRequest
  if(req.headers.authorization&& req.headers.authorization.startsWith("Bearer")){
 
     try{
-        token= req.headers.authorization.split(" ")
+        token= req.headers.authorization.split(" ")[1]
         const decoded:any=Jwt.verify(token, process.env.JWT_SECRET!)
         req.user=await User.findById(decoded.id).select("-password")
         next()

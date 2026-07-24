@@ -8,6 +8,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import api from "../api/axios";
 
 interface DashboardStats {
   scheduled: number;
@@ -31,92 +32,36 @@ const Dashboard = () => {
 
   const [activities, setActivities] = useState<ActivityItem[]>([]);
 
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        // Dummy Posts
-        const posts = [
-          {
-            id: 1,
-            status: "scheduled",
-          },
-          {
-            id: 2,
-            status: "published",
-          },
-          {
-            id: 3,
-            status: "published",
-          },
-          {
-            id: 4,
-            status: "scheduled",
-          },
-        ];
+ 
 
-        // Dummy Accounts
-        const accounts = [
-          {
-            id: 1,
-            platform: "Instagram",
-            status: "connected",
-          },
-          {
-            id: 2,
-            platform: "LinkedIn",
-            status: "connected",
-          },
-          {
-            id: 3,
-            platform: "Twitter",
-            status: "disconnected",
-          },
-        ];
+useEffect(() => {
+  const fetchDashboardData = async () => {
+    
+    try {
+      const [postsRes, accountsRes, activityRes] = await Promise.all([
+        api.get("/api/post"),
+        api.get("/api/accounts"),
+        api.get("/api/activity"),
+      ]);
 
-        // Dummy Activities
-        const recentActivities: ActivityItem[] = [
-          {
-            _id: "1",
-            type: "Published",
-            description: "Instagram post published successfully.",
-            createdAt: new Date().toISOString(),
-          },
-          {
-            _id: "2",
-            type: "Scheduled",
-            description: "LinkedIn post scheduled for tomorrow.",
-            createdAt: new Date().toISOString(),
-          },
-          {
-            _id: "3",
-            type: "Account",
-            description: "Facebook account connected.",
-            createdAt: new Date().toISOString(),
-          },
-        ];
+      const posts = postsRes.data;
 
-        setStats({
-          scheduled: posts.filter(
-            (post) => post.status === "scheduled"
-          ).length,
+      setStats({
+        scheduled: posts.filter((p: any) => p.status === "scheduled").length,
+        published: posts.filter((p: any) => p.status === "published").length,
+        connectedAccounts: accountsRes.data.filter(
+          (a: any) => a.status === "connected"
+        ).length,
+      });
 
-          published: posts.filter(
-            (post) => post.status === "published"
-          ).length,
+      setActivities(activityRes.data);
+    } catch (error: any) {
+      console.error("Error fetching dashboard data", error);
+    }
+  };
 
-          connectedAccounts: accounts.filter(
-            (account) => account.status === "connected"
-          ).length,
-        });
-
-        setActivities(recentActivities);
-      } catch (error) {
-        console.log(error);
-      }
-    };
-
-    fetchDashboardData();
-  }, []);
+  fetchDashboardData();
+}, []);
 
   const statCards = [
     {

@@ -23,8 +23,8 @@ export const initScheduler = () => {
                         console.log(`No connected zernio accounts found for post ${post._id}`)
                         continue;
                     };
-                    const zernioPlatforms = accounts.map(() => ({
-                        tform: acc.platform as any,
+                    const zernioPlatforms = accounts.map((acc) => ({
+                        platform: acc.platform as any,
                         accountId: accounts.zernioAccountId!
                     }))
 
