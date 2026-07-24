@@ -9,8 +9,9 @@ import { AuthRequest } from "../middlewares/authMiddleware.js";
 //GET /api/auth/:platform
 const getOrCreateZernioProfile = async (user: any): Promise<string> => {
     try {
-        await zernio.profiles.listProfiles()
-        const data = result.data as any;
+       const result = await zernio.profiles.listProfiles();
+
+const data = result.data as any;
 
         const profiles: any[] = Array.isArray(data) ? data : data?.profiles || data?.data || []
 
@@ -35,7 +36,7 @@ const getOrCreateZernioProfile = async (user: any): Promise<string> => {
         return pid;
     }
     catch (error: any) {
-        console.log("getorCresteXernioProfile Error", error?.message || error);
+        console.log("getorCreateXernioProfile Error", error?.message || error);
 
         throw error
 
@@ -112,7 +113,7 @@ export const syncAccounts = async (req: AuthRequest, res: Response): Promise<voi
 
             }
 
-            const account = Account.findOneAndUpdate({ zernioAccounId: zid },
+            const account = await Account.findOneAndUpdate({ zernioAccountId: zid },
                 {
                     user: req.user._id,
                     platform: normalizedPlatform,
@@ -125,7 +126,7 @@ export const syncAccounts = async (req: AuthRequest, res: Response): Promise<voi
             )
             syncedAccounts.push(account)
         }
-        res.json(syncAccounts)
+      res.json(syncedAccounts)
 
     }
     catch(error:any){
