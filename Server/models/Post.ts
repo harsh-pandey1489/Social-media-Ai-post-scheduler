@@ -10,8 +10,8 @@ const postSchema=new mongoose.Schema({
     mediaUrl:{type:String},
     mediaType:{type:String, enum:["image","video"]},
     platforms:[{type:String, enum:["twitter","linkedin","facebook","instagram","facebook_page","linkedin_page","instagram_business"]}],
-    scheduleFor:{type:Date,required:true},
-    status:{type:String, enum:["draft","schedule","published","failed"],default:"scheduled" },
+    scheduledFor:{type:Date,required:true},
+    status:{type:String, enum:["draft","scheduled","published","failed"],default:"scheduled" },
 
 },{timestamps:true})
 

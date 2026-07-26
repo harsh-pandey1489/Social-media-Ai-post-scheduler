@@ -3,13 +3,21 @@ import cron from "node-cron"
 import { Post } from "../models/Post.js";
 import { Account } from "../models/Account.js";
 import zernio from "../config/zernio.js";
+import { ActivityLog } from "../models/ActivityLog.js";
 
 export const initScheduler = () => {
 
     cron.schedule("* * * * * *", async () => {
         try {
+
+            
             const now = new Date();
-            const postsToPublish = await Post.find({ status: "schedule", scheduleFor: { $lte: now } });
+            const postsToPublish = await Post.find({
+                status: "scheduled",
+                scheduledFor: { $lte: now },
+            });
+
+            
             for (const post of postsToPublish) {
                 try {
                     const accounts = await Account.find({
@@ -24,9 +32,9 @@ export const initScheduler = () => {
                         continue;
                     };
                     const zernioPlatforms = accounts.map((acc) => ({
-                        platform: acc.platform as any,
-                        accountId: accounts.zernioAccountId!
-                    }))
+                        platform: acc.platform,
+                        accountId: acc.zernioAccountId!,
+                    }));
 
                     const payload = {
                         content: post.content,
@@ -53,27 +61,27 @@ export const initScheduler = () => {
                     await ActivityLog.create({
                         user: post.user,
                         actionType: "POST_PUBLISHED",
-                        desscription: `Published post to ${accounts.map((a) => a.platform).join(", ")}`,
+                        description: `Published post to ${accounts.map((a) => a.platform).join(", ")}`,
                         relatedPost: post._id,
                     })
 
                 }
                 catch (error: any) {
                     console.error(`Failed to publish post ${post._id}:`, error?.response?.data || error.message)
-                    post.status="failed";
+                    post.status = "failed";
                     await post.save();
                 }
             }
 
             if (postsToPublish.length > 0) {
-  console.log(
-    `Evaluated ${postsToPublish.length} posts at ${now.toISOString()}`
-  );
-}
+                console.log(
+                    `Evaluated ${postsToPublish.length} posts at ${now.toISOString()}`
+                );
+            }
 
         }
         catch (error) {
-console.error("Error in scheduler:", error);
+            console.error("Error in scheduler:", error);
         }
     })
 

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import { useAuth } from "../context/AuthContext";
 
 interface DashboardStats {
   scheduled: number;
@@ -18,7 +19,7 @@ interface DashboardStats {
 
 interface ActivityItem {
   _id: string;
-  type: string;
+  status: string;
   description: string;
   createdAt: string;
 }
@@ -32,19 +33,21 @@ const Dashboard = () => {
 
   const [activities, setActivities] = useState<ActivityItem[]>([]);
 
- 
+ const { isLoading } = useAuth();
+
 
 useEffect(() => {
   const fetchDashboardData = async () => {
-    
+    //  if (isLoading) return;
     try {
       const [postsRes, accountsRes, activityRes] = await Promise.all([
-        api.get("/api/post"),
+        api.get("/api/posts"),
         api.get("/api/accounts"),
         api.get("/api/activity"),
       ]);
 
       const posts = postsRes.data;
+      
 
       setStats({
         scheduled: posts.filter((p: any) => p.status === "scheduled").length,
@@ -53,6 +56,7 @@ useEffect(() => {
           (a: any) => a.status === "connected"
         ).length,
       });
+      console.log(accountsRes.data);
 
       setActivities(activityRes.data);
     } catch (error: any) {
@@ -61,7 +65,9 @@ useEffect(() => {
   };
 
   fetchDashboardData();
-}, []);
+}, [isLoading]);
+
+
 
   const statCards = [
     {
@@ -85,6 +91,8 @@ useEffect(() => {
       trend: "Active",
     },
   ];
+
+  
 
   return (
     <div className="space-y-8">

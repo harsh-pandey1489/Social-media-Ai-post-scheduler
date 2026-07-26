@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {  PLATFORMS } from '../assets/assets'
 import { PlusIcon } from 'lucide-react'
 import AccountList from '../components/AccountList'
@@ -17,7 +17,7 @@ const Accounts = () => {
       const label =platform ? platform.charAt(0).toUpperCase() + platform.slice(1) : "Social Media";
       toast.loading(`Syncing ${label} account...`, {id:"sync"})
     }
-    await api.get("/api/auth/sync");
+    await api.get("/api/oauth/sync");
     toast.success(sucessMsg || "Accounts synced!",{id:"sync"})
 
     const {data}=await api.get("/api/accounts")
