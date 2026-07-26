@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { dummyGenerationData, PLATFORMS } from '../assets/assets'
+import {  PLATFORMS } from '../assets/assets'
 import { Loader2Icon, ArrowRightIcon, HistoryIcon, Wand2Icon, ClockIcon, CalendarIcon, XIcon, TimerIcon } from 'lucide-react'
 import api from '../api/axios'
 import toast from 'react-hot-toast'
@@ -91,7 +91,7 @@ toast.success("Content generated!");
         mediaType: activeScheduler.mediaType,
         platforms: SelectedPlatForm,
         scheduledFor,
-        status: "schedule",
+        status: "scheduled",
       },);
 
       toast.success("Ai Post scheduled!");
@@ -134,7 +134,7 @@ toast.success("Content generated!");
           <div className="absolute bottom-4 right-2.5 flex items-center gap-3 text-sm">
 
             <button
-              onClick={() => setGeneratedImage(generatedImage)}
+              onClick={() => setGeneratedImage(!generatedImage)}
               className="flex items-center gap-3 bg-red-50 py-2 px-3 rounded-lg"
             >
               <span>AI Image</span>

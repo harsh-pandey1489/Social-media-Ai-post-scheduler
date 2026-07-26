@@ -15,8 +15,10 @@ const Scheduler = () => {
   const [mediaFile, setMediaFile] = useState<File | null>(null)
   const fetchPosts = async () => {
     try {
-      const { data } = await api.get("/api/posts")
-      setPosts(data)
+     
+      const { data } = await api.get("/api/posts");
+console.log(data);
+setPosts(data);
     }
     catch (error: any) {
       toast.error(error?.response?.data?.message || error.message)
@@ -31,7 +33,7 @@ const Scheduler = () => {
 
   const scheduled = posts.filter((p) => p.status === "scheduled")
   const published = posts.filter((p) => p.status === "published")
-
+console.log(published)
   const togglePlatform = (id: string) => {
     setSelectPlatform((prev) => prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id])
   }

@@ -13,7 +13,7 @@ interface PlatformPickerModelProps {
 
 }
 
-const PlatformPickerModel = ({ connectedIds, connecting, onClose, onConnect }:
+const PlatformPickerModel = ({ connectedIds, connecting, onclose, onConnect }:
     PlatformPickerModelProps
 ) => {
     return (
@@ -26,7 +26,7 @@ const PlatformPickerModel = ({ connectedIds, connecting, onClose, onConnect }:
                     <h3 className="text-slate-700">Choose a Platform</h3>
 
                     <button
-                        onClick={onClose}
+                        onClick={onclose}
                         className="p-2 rounded-full hover:bg-slate-100 text-slate-500 transition-colors"
                     >
                         <XIcon className="size-4" />

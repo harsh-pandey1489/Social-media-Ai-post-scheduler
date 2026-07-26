@@ -141,9 +141,14 @@ export const getPosts = async (req: AuthRequest, res: Response): Promise<void> =
 
 //schedule post 
 //post /api/posts
-export const schedulePost = async (req: AuthRequest, res: Response): Promise<void> => {
+export const schedulePost = async (req: AuthRequest, res: Response) => {
   try {
-    const { content, platforms, scheduleFor, status } = req.body
+    console.log("===== schedulePost called =====");
+    console.log("Body:", req.body);
+    console.log("User:", req.user);
+    console.log("File:", req.file);
+ 
+    const { content, platforms, scheduledFor, status } = req.body
     let parsedPlatforms = platforms
     if (typeof platforms === "string") {
       try {
@@ -178,13 +183,19 @@ export const schedulePost = async (req: AuthRequest, res: Response): Promise<voi
       platforms: parsedPlatforms,
       mediaType,
       mediaUrl,
-      scheduleFor,
+      scheduledFor,
       status
     })
 
     res.status(202).json(post)
 
   } catch (error: any) {
-    res.status(500).json({ message: error?.message || "Server error" })
-  }
+  console.error(error);
+
+  res.status(500).json({
+    success: false,
+    message: error.message,
+    stack: error.stack
+  });
+}
 }
