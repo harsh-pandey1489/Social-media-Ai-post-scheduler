@@ -29,7 +29,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children,
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-   
+    //  if (isLoading ) return;
     const storedUser = localStorage.getItem("user");
     const storedToken = localStorage.getItem("token");
 

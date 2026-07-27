@@ -68,10 +68,22 @@ Return ONLY valid JSON in this format:
     let imageUrl = "";
     let uploadedImage = "";
 
-    if (generateImage) {
+    
+
+
+    
+
+
+
+
+
+    try {
+   if (generateImage) {
       imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
         data.imagePrompt
       )}`;
+
+      
 
       const uploadResult = await cloudinary.uploader.upload(imageUrl, {
         folder: "social-scheduler",
@@ -79,6 +91,17 @@ Return ONLY valid JSON in this format:
 
       uploadedImage = uploadResult.secure_url;
     }
+
+    const response = await fetch(generateImage);
+
+    if (!response.ok) {
+        throw new Error(`Pollinations returned ${response.status}`);
+    }
+
+    console.log("Image generated");
+} catch (err) {
+    console.error("Image generation failed:", err);
+}
 
     const newGeneration = await generation.create({
       user: req.user?._id,

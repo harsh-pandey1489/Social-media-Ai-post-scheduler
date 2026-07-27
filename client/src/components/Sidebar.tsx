@@ -5,7 +5,8 @@ import {
   Wand2Icon,
   LogOut,
 } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -13,6 +14,8 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
+
+
   const navItems = [
     {
       name: "Dashboard",
@@ -35,13 +38,12 @@ const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
       path: "/ai-composer",
     },
   ];
-
-  const {logout,user}={
-    logout:()=>{
-        window.location.href='/';
-    },
-    user:{name:"John Doe", email:"jhondoe@email.com"}
-  }
+const { logout, user } = useAuth();
+  const navigate = useNavigate()
+  const handleLogout = () => {
+  logout();
+  navigate("/");
+};
 
   return (
     <aside
@@ -111,7 +113,7 @@ const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
   </div>
 
   <button
-    onClick={logout}
+      onClick={handleLogout}
     className="mt-4 flex items-center gap-2 w-full rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-red-50 hover:text-red-500 transition-all duration-150"
   >
     <LogOut className="w-4 h-4" />
