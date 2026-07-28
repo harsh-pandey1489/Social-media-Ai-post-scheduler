@@ -17,7 +17,7 @@ const Scheduler = () => {
     try {
      
       const { data } = await api.get("/api/posts");
-console.log(data);
+// console.log(data);
 setPosts(data);
     }
     catch (error: any) {
@@ -33,7 +33,7 @@ setPosts(data);
 
   const scheduled = posts.filter((p) => p.status === "scheduled")
   const published = posts.filter((p) => p.status === "published")
-console.log(published)
+// console.log(published)
   const togglePlatform = (id: string) => {
     setSelectPlatform((prev) => prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id])
   }
