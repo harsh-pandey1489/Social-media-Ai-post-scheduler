@@ -1,10 +1,16 @@
 import mongoose from "mongoose";
-import { timeStamp } from "node:console";
 
 const userSchema=new mongoose.Schema({
     email:{type:String, required:true,unique:true},
-    password:{type:String, required:true},
+    password:{type:String, default: null,},
+   
     name:{type:String , required:true},
+     googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+       avatar: String,
     zernioProfileId:{type:String}
 },
 

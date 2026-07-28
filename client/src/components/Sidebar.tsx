@@ -39,6 +39,8 @@ const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
     },
   ];
 const { logout, user } = useAuth();
+console.log(user);
+
   const navigate = useNavigate()
   const handleLogout = () => {
   logout();

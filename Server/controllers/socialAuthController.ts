@@ -7,42 +7,79 @@ import { Account } from "../models/Account.js";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
 
 //GET /api/auth/:platform
+// const getOrCreateZernioProfile = async (user: any): Promise<string> => {
+//     try {
+//        const result = await zernio.profiles.listProfiles();
+
+// const data = result.data as any;
+
+//         const profiles: any[] = Array.isArray(data) ? data : data?.profiles || data?.data || []
+
+//         if (profiles.length > 0) {
+//             const pid = profiles[0]._id || profiles[0].id
+//             await User.findByIdAndUpdate(user._id, { zernioProfileId: pid })
+//             return pid;
+//         }
+
+//         const createResult = await zernio.profiles.createProfile({
+//             body: { name: `${user.name || user.email}'s workspace` } as any
+//         })
+//         const created = (createResult.data as any)?.profile || createResult.data
+
+//         const pid = created?._id || created?.id
+
+//         if (!pid) {
+//             throw new Error("failed to create ZernioProfileId:pid")
+//         }
+
+//         await User.findByIdAndUpdate(user._id, { zernioProfileId: pid });
+//         return pid;
+//     }
+//     catch (error: any) {
+//         console.log("getorCreateXernioProfile Error", error?.message || error);
+
+//         throw error
+
+
+//     }
+// }
+
 const getOrCreateZernioProfile = async (user: any): Promise<string> => {
-    try {
-       const result = await zernio.profiles.listProfiles();
-
-const data = result.data as any;
-
-        const profiles: any[] = Array.isArray(data) ? data : data?.profiles || data?.data || []
-
-        if (profiles.length > 0) {
-            const pid = profiles[0]._id || profiles[0].id
-            await User.findByIdAndUpdate(user._id, { zernioProfileId: pid })
-            return pid;
-        }
-
-        const createResult = await zernio.profiles.createProfile({
-            body: { name: `${user.name || user.email}'s workspace` } as any
-        })
-        const created = (createResult.data as any)?.profile || createResult.data
-
-        const pid = created?._id || created?.id
-
-        if (!pid) {
-            throw new Error("failed to create ZernioProfileId:pid")
-        }
-
-        await User.findByIdAndUpdate(user._id, { zernioProfileId: pid });
-        return pid;
+  try {
+    // If this user already has a profile, use it.
+    if (user.zernioProfileId) {
+      return user.zernioProfileId;
     }
-    catch (error: any) {
-        console.log("getorCreateXernioProfile Error", error?.message || error);
 
-        throw error
+    // Create a new Zernio profile for this user
+    const createResult = await zernio.profiles.createProfile({
+      body: {
+        name: `${user.name || user.email}'s workspace`,
+      } as any,
+    });
 
+    const created = (createResult.data as any)?.profile || createResult.data;
 
+    const profileId = created?._id || created?.id;
+
+    if (!profileId) {
+      throw new Error("Failed to create Zernio profile");
     }
-}
+
+    // Save profileId in MongoDB
+    await User.findByIdAndUpdate(user._id, {
+      zernioProfileId: profileId,
+    });
+
+    return profileId;
+  } catch (error: any) {
+    console.error(
+      "getOrCreateZernioProfile Error:",
+      error?.message || error
+    );
+    throw error;
+  }
+};
 
 
 export const generateAuthUrl = async (req: AuthRequest, res: Response): Promise<void> => {

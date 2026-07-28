@@ -2,14 +2,20 @@
 //POST /api/auth/register
 
 import { Response, Request } from "express"
-import { User } from "../models/user.js";
+import { OAuth2Client } from "google-auth-library";
 import bcrypt from 'bcrypt'
-import Jwt  from "jsonwebtoken";
+import jwt  from "jsonwebtoken";
+import { User } from "../models/user.js";
+const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+
+
 const generateToken=(id:string)=>{
-  return Jwt.sign({id},process.env.JWT_SECRET||"fallback_secret",{expiresIn:'30d'})
+  return jwt.sign({id},process.env.JWT_SECRET||"fallback_secret",{expiresIn:'30d'})
 }
 export const registerUser = async (req: Request, res: Response): Promise<void> => {
     try {
+        
         const { name, email, password } = req.body;
         const userExists = await User.findOne({ email })
         if (userExists) {
@@ -34,6 +40,80 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
      res.status(500).json({message:"Inavlid user data"})
     }
 }
+
+
+//google login
+
+export const googleLogin = async (req: Request, res: Response) => {
+  try {
+    const { token } = req.body;
+
+    if (!token) {
+      return res.status(400).json({
+        message: "Google token is required",
+      });
+    }
+
+    // Verify Google token
+    const ticket = await client.verifyIdToken({
+      idToken: token,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+
+    if (!payload) {
+      return res.status(401).json({
+        message: "Invalid Google token",
+      });
+    }
+
+    const {
+      email,
+      name,
+      picture,
+      sub,
+    } = payload;
+
+    // Check if user already exists
+    let user = await User.findOne({ email });
+
+    // Create new user if not found
+    if (!user) {
+  user = await User.create({
+    name,
+    email,
+    googleId: sub,
+    avatar: picture,
+  });
+} else if (!user.googleId) {
+  user.googleId = sub;
+  user.avatar = picture;
+  await user.save();
+}
+
+    // Create JWT
+    const jwtToken = jwt.sign(
+      { id: user._id },
+      process.env.JWT_SECRET!,
+      {
+        expiresIn: "7d",
+      }
+    );
+
+    res.status(200).json({
+      token: jwtToken,
+      user,
+    });
+
+  } catch (error: any) {
+    console.error(error);
+
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
 
 
 //user login 

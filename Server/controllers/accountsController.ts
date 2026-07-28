@@ -24,7 +24,12 @@ export const getAccounts = async (req: AuthRequest, res: Response): Promise<void
 export const AddAccounts = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const { platform, handle, avatarUrl } = req.body;
-        const account = await Account.create({ user: req.user._idplatform, handle, avatarUrl })
+        const account = await Account.create({
+            user: req.user._id,
+            platform,
+            handle,
+            avatarUrl,
+        });
         res.status(201).json(account)
     }
     catch (error: any) {

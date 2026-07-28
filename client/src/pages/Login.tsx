@@ -4,6 +4,10 @@ import { MailIcon, LockIcon, ArrowRightIcon, User2Icon } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import toast from "react-hot-toast";
+import { GoogleLogin } from "@react-oauth/google";
+
+
+
 
 export default function Login() {
     const [loginState, setLoginState] = useState(true);
@@ -14,6 +18,34 @@ export default function Login() {
     const navigate = useNavigate();
 
     const { login, user } = useAuth()
+
+    const handleGoogleSuccess = async (credentialResponse: any) => {
+        try {
+            const { data } = await api.post("/api/auth/google", {
+                token: credentialResponse.credential,
+            });
+
+
+
+            login(
+                {
+                    _id: data.user._id,
+                    name: data.user.name,
+                    email: data.user.email,
+                },
+                data.token
+            );
+console.log(data);
+
+            toast.success("Logged in successfully");
+
+            navigate("/dashboard");
+        } catch (error: any) {
+            toast.error(
+                error.response?.data?.message || "Google login failed"
+            );
+        }
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -104,6 +136,17 @@ export default function Login() {
                         )}
                     </div>
                 </div>
+
+                <div className="my-5 flex items-center">
+                    <div className="flex-1 border-t"></div>
+                    <span className="px-3 text-sm text-gray-500">OR</span>
+                    <div className="flex-1 border-t"></div>
+                </div>
+
+                <GoogleLogin
+                    onSuccess={handleGoogleSuccess}
+                    onError={() => toast.error("Google Login Failed")}
+                />
             </div>
         </div>
     );
