@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import {  PLATFORMS } from '../assets/assets'
-import { Loader2Icon, ArrowRightIcon, HistoryIcon, Wand2Icon, ClockIcon, CalendarIcon, XIcon, TimerIcon } from 'lucide-react'
+import { PLATFORMS } from '../assets/assets'
+import { Loader2Icon, ArrowRightIcon, HistoryIcon, Wand2Icon, ClockIcon, CalendarIcon, XIcon, TimerIcon, Trash2Icon } from 'lucide-react'
 import api from '../api/axios'
 import toast from 'react-hot-toast'
 
@@ -40,24 +40,24 @@ const AiComposer = () => {
     setLoading(true)
     try {
       const res = await api.post("/api/posts/generate", {
-  prompt,
-  tone: Tone,
-  generateImage: generatedImage,
-});
+        prompt,
+        tone: Tone,
+        generateImage: generatedImage,
+      });
 
-const generated = {
-    _id: Date.now().toString(),
-  ...res.data.data,
-  prompt,
-  tone: Tone,
-  createdAt: new Date().toISOString(),
-  mediaUrl: res.data.data.imageUrl,
-};
+      const generated = {
+        _id: Date.now().toString(),
+        ...res.data.data,
+        prompt,
+        tone: Tone,
+        createdAt: new Date().toISOString(),
+        mediaUrl: res.data.data.imageUrl,
+      };
 
-setGenerations((prev) => [generated, ...prev]);
-setactiveScheduler(generated);
+      setGenerations((prev) => [generated, ...prev]);
+      setactiveScheduler(generated);
 
-toast.success("Content generated!");
+      toast.success("Content generated!");
     }
     catch (error: any) {
       toast.error(error?.response?.data?.message || error?.message)
@@ -107,6 +107,20 @@ toast.success("Content generated!");
     } finally {
       setScheduling(false)
 
+    }
+  };
+
+  const handleDeleteGeneration = async (id: string) => {
+    try {
+      await api.delete(`/api/posts/generations/${id}`);
+
+      setGenerations((prev) => prev.filter((item) => item._id !== id));
+
+      toast.success("Generation deleted");
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message || "Failed to delete generation"
+      );
     }
   };
 
@@ -216,15 +230,27 @@ toast.success("Content generated!");
                 >
                   <div className="flex flex-col h-full space-y-4">
 
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-start justify-between">
 
-                      <span className="text-xs text-slate-400 uppercase tracking-widest">
-                        {new Date(gen.createdAt).toLocaleString()}
-                      </span>
+                      <div>
+                        <span className="text-xs text-slate-400 uppercase tracking-widest">
+                          {new Date(gen.createdAt).toLocaleString()}
+                        </span>
 
-                      <span className="text-xs text-red-500 bg-red-50 px-2 py-0.5 rounded-md">
-                        {gen.tone}
-                      </span>
+                        <div className="mt-2">
+                          <span className="text-xs text-red-500 bg-red-50 px-2 py-0.5 rounded-md">
+                            {gen.tone}
+                          </span>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => handleDeleteGeneration(gen._id)}
+                        className="p-2 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500 transition"
+                        title="Delete"
+                      >
+                        <Trash2Icon className="size-4" />
+                      </button>
 
                     </div>
 
@@ -232,7 +258,7 @@ toast.success("Content generated!");
                       {gen.content}
                     </p>
 
-                    {gen.imageUrl&& (
+                    {gen.imageUrl && (
                       <div className="rounded-xl overflow-hidden border border-slate-50 bg-slate-50">
                         <img
                           src={gen.imageUrl}
@@ -330,8 +356,8 @@ toast.success("Content generated!");
                               )
                             }
                             className={`p-2.5 rounded-md border text-xs transition ${active
-                                ? "bg-red-500 border-red-500 text-white"
-                                : "bg-white border-slate-200 text-slate-400 hover:border-slate-300"
+                              ? "bg-red-500 border-red-500 text-white"
+                              : "bg-white border-slate-200 text-slate-400 hover:border-slate-300"
                               }`}
                           >
                             <p.icon className="size-4.5" />
